@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diego's Basket</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:linear-gradient(160deg,#fff7e6,#ffe3ec);min-height:100vh;padding:20px;color:#333}
+.card{max-width:480px;margin:30px auto;background:#fff;border-radius:24px;padding:28px;box-shadow:0 10px 30px #0002;text-align:center}
+h1{margin:0 0 8px}.basket{font-size:80px}
+input,textarea{width:100%;padding:14px;margin:8px 0;border:2px solid #eee;border-radius:14px;font-size:16px}
+button{width:100%;padding:15px;border:0;border-radius:14px;background:#e63973;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;margin-top:8px}
+.gift{background:#fff7e6;border-radius:16px;padding:16px;margin:12px 0;text-align:left}
+.small{font-size:13px;color:#777;word-break:break-all}
+</style></head><body>
+<div class="card" id="app">Loading...</div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,doc,setDoc,getDoc,collection,addDoc,getDocs,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBveLKYTigcoa3Q5uIOYK3maLorRj4mwBQ",authDomain:"diego-s-basket.firebaseapp.com",projectId:"diego-s-basket",storageBucket:"diego-s-basket.firebasestorage.app",messagingSenderId:"269804786447",appId:"1:269804786447:web:07c9a75ebf10058868e47a"};
+const db=getFirestore(initializeApp(firebaseConfig));
+const app=document.getElementById("app");
+const q=new URLSearchParams(location.search);
+const id=q.get("b"),key=q.get("key");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+if(!id){
+ app.innerHTML=`<div class="basket">🧺</div><h1>Diego's Basket</h1>
+ <p>Create your basket, share your link, and let your friends put wrapped gifts inside for you.</p>
+ <input id="name" placeholder="Write your name">
+ <button id="create">Create My Basket</button>`;
+ document.getElementById("create").onclick=async()=>{
+  const name=document.getElementById("name").value.trim();
+  if(!name)return alert("Write your name first");
+  const newId=Math.random().toString(36).slice(2,9);
+  const newKey=Math.random().toString(36).slice(2,12);
+  await setDoc(doc(db,"baskets",newId),{name,key:newKey,createdAt:serverTimestamp()});
+  location.href="?b="+newId+"&key="+newKey;
+ };
+}else{
+ const snap=await getDoc(doc(db,"baskets",id));
+ if(!snap.exists()){app.innerHTML="<h1>Basket not found</h1>";}
+ else{
+  const ownerName=snap.data().name;
+  const isOwner=key&&key===snap.data().key;
+  const share=location.origin+location.pathname+"?b="+id;
+  let giftsHtml="";
+  if(isOwner){
+   const gifts=await getDocs(collection(db,"baskets",id,"gifts"));
+   giftsHtml="<h3>Your gifts ("+gifts.size+")</h3>";
+   gifts.forEach(g=>{const d=g.data();giftsHtml+=`<div class="gift">🎁 <b>From: ${esc(d.sender)}</b><p>${esc(d.message)}</p></div>`;});
+   if(gifts.empty)giftsHtml+="<p>No gifts yet. Share your link.</p>";
+  }
+  app.innerHTML=`<div class="basket">🧺</div><h1>${esc(ownerName)}'s Basket</h1>
+  ${isOwner?`<p>This is your basket. Share this link with your friends:</p>
+  <p class="small">${share}</p>
+  <button id="copy">Copy My Link</button>
+  <button id="shareBtn">Share on WhatsApp</button>${giftsHtml}`
+  :`<p>Put a wrapped gift in ${esc(ownerName)}'s basket.</p>
+  <input id="sender" placeholder="Write your name">
+  <textarea id="msg" rows="4" placeholder="Write your gift message"></textarea>
+  <button id="send">🎁 Wrap It and Put in Basket</button>`}
+  <p class="small">Like Diego's Basket? Support us. Contact coming soon.</p>`;
+  if(isOwner){
+   document.getElementById("copy").onclick=()=>{navigator.clipboard.writeText(share);alert("Link copied");};
+   document.getElementById("shareBtn").onclick=()=>open("https://wa.me/?text="+encodeURIComponent("Put a gift in my basket 🧺🎁 "+share));
+  }else{
+   document.getElementById("send").onclick=async()=>{
+    const sender=document.getElementById("sender").value.trim();
+    const message=document.getElementById("msg").value.trim();
+    if(!sender)return alert("Write your name");
+    if(!message)return alert("Write your gift message");
+    await addDoc(collection(db,"baskets",id,"gifts"),{sender,message,createdAt:serverTimestamp()});
+    app.innerHTML=`<div class="basket">🎁</div><h1>Gift delivered!</h1><p>Your gift is now in ${esc(ownerName)}'s basket.</p><button onclick="location.href=location.pathname">Create My Own Basket</button>`;
+   };
+  }
+ }
+}
+</script></body></html>
