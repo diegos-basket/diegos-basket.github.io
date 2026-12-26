@@ -44,18 +44,18 @@ if(!id){
   const isOwner=key&&key===snap.data().key;
   const share=location.origin+location.pathname+"?b="+id;
   let giftsHtml="";
-  if(isOwner){
+  if(isOwner && Date.now()<new Date("2027-01-01T00:00:00").getTime()){giftsHtml="<h3>🔒 Locked until 1 January</h3><p>Come back on 1 January to open your New Year gifts.</p>";}else if(isOwner){
    const gifts=await getDocs(collection(db,"baskets",id,"gifts"));
    giftsHtml="<h3>Your gifts ("+gifts.size+")</h3>";
    gifts.forEach(g=>{const d=g.data();giftsHtml+=`<div class="gift">🎁 <b>From: ${esc(d.sender)}</b><p>${esc(d.message)}</p></div>`;});
    if(gifts.empty)giftsHtml+="<p>No gifts yet. Share your link.</p>";
   }
-  app.innerHTML=`<div class="basket">🧺</div><h1>${esc(ownerName)}'s Basket</h1>
+  's New Year Basket 🎆</h1><p><b>🎁 Gifts open on 1 January 🔒</b></p>
   ${isOwner?`<p>This is your basket. Share this link with your friends:</p>
   <p class="small">${share}</p>
   <button id="copy">Copy My Link</button>
   <button id="shareBtn">Share on WhatsApp</button>${giftsHtml}`
-  :`<p>Put a wrapped gift in ${esc(ownerName)}'s basket.</p>
+  :`<p>Put a wrapped new year gift in ${esc(ownerName)}'s basket.</p>
   <input id="sender" placeholder="Write your name">
   <textarea id="msg" rows="4" placeholder="Write your gift message"></textarea>
   <button id="send">🎁 Wrap It and Put in Basket</button>`}
